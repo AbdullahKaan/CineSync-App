@@ -122,7 +122,14 @@ class MainActivity : AppCompatActivity() {
             userAgentString = if (isDesktopMode) desktopUserAgent else mobileUserAgent
         }
 
-        wv.webViewClient = object : WebViewClient() {
+        wv.webChromeClient = object : WebChromeClient() {
+    override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
+        runOnUiThread {
+            request.grant(request.resources)
+        }
+    }
+}
+
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
                 return if (url.startsWith("http://") || url.startsWith("https://")) {
