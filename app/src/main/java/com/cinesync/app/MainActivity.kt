@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.CookieManager
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -26,11 +27,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
-/**
- * CineSync - Rave Tarzı Yerel Android Watch Party Uygulaması
- * Masaüstü (Desktop) Modu varsayılan olarak açıktır; bu sayede
- * Netflix ve diğer platformlar "Uygulamayı İndir" uyarısı vermez.
- */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
@@ -65,10 +61,8 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // 1. Üst Platform Hızlı Geçiş Çubuğu (Netflix, Disney+, Prime, YouTube, Ayarlar, Sohbet)
         rootLayout.addView(createTopPlatformBar())
 
-        // 2. Orta Alan: Tam Ekran WebView + Sağdan Açılan Sohbet ve Ayarlar Panelleri
         val contentFrame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -95,7 +89,6 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(rootLayout)
 
-        // Başlangıçta Netflix giriş sayfası ile açılış (Masaüstü Modunda)
         webView.loadUrl("https://www.netflix.com/tr/login")
         if (isKeepScreenOn) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -122,14 +115,7 @@ class MainActivity : AppCompatActivity() {
             userAgentString = if (isDesktopMode) desktopUserAgent else mobileUserAgent
         }
 
-        wv.webChromeClient = object : WebChromeClient() {
-    override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
-        runOnUiThread {
-            request.grant(request.resources)
-        }
-    }
-}
-
+        wv.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
                 return if (url.startsWith("http://") || url.startsWith("https://")) {
@@ -140,7 +126,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        wv.webChromeClient = WebChromeClient()
+        wv.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                runOnUiThread {
+                    request.grant(request.resources)
+                }
+            }
+        }
     }
 
     private fun createTopPlatformBar(): View {
@@ -237,7 +229,6 @@ class MainActivity : AppCompatActivity() {
             setPadding(28, 32, 28, 28)
         }
 
-        // Üst Başlık ve Kapat Butonu
         val headerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -280,7 +271,6 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
         }
 
-        // BÖLÜM 1: OYNATICI & TARAYICI
         content.addView(createSectionHeader("OYNATICI VE TARAYICI"))
 
         content.addView(
@@ -326,7 +316,6 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        // BÖLÜM 2: VERİ VE OTURUM
         content.addView(createSectionHeader("VERİ VE OTURUM"))
 
         content.addView(createActionCard("🔄 Sayfayı Yenile", "Mevcut platformu tekrar yükler", "#2563EB") {
@@ -343,7 +332,6 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this@MainActivity, "Çerezler ve önbellek temizlendi", Toast.LENGTH_SHORT).show()
         })
 
-        // Alt Bilgi
         val footer = TextView(this).apply {
             text = "CineSync v1.0 • Uzak Mesafe Sinema Keyfi"
             setTextColor(Color.parseColor("#6B7280"))
